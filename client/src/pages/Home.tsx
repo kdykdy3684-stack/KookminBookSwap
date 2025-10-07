@@ -1,85 +1,21 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Header from "@/components/Header";
 import NoticeBanner from "@/components/NoticeBanner";
 import BookCard from "@/components/BookCard";
 import BuyerModal from "@/components/BuyerModal";
 import Footer from "@/components/Footer";
-
-// TODO: remove mock data
-const mockBooks = [
-  {
-    id: 1,
-    title: "미적분학 제8판",
-    price: 25000,
-    department: "수학과",
-    sellerName: "김철수",
-    sellerEmail: "chulsu@kookmin.ac.kr",
-    sellerPhone: "010-1234-5678",
-    sellerStudentId: "20201234",
-    condition: "양호",
-  },
-  {
-    id: 2,
-    title: "경제학원론 - 맨큐의 경제학",
-    price: 35000,
-    department: "경제학과",
-    sellerName: "이영희",
-    sellerEmail: "younghee@kookmin.ac.kr",
-    sellerPhone: "010-2345-6789",
-    sellerStudentId: "20191122",
-    condition: "최상",
-  },
-  {
-    id: 3,
-    title: "데이터베이스 시스템",
-    price: 28000,
-    department: "컴퓨터공학부",
-    sellerName: "박민수",
-    sellerEmail: "minsu@kookmin.ac.kr",
-    sellerPhone: "010-3456-7890",
-    sellerStudentId: "20203456",
-    condition: "양호",
-  },
-  {
-    id: 4,
-    title: "유기화학 제9판",
-    price: 40000,
-    department: "화학과",
-    sellerName: "정수연",
-    sellerEmail: "suyeon@kookmin.ac.kr",
-    sellerPhone: "010-4567-8901",
-    sellerStudentId: "20205678",
-    condition: "중",
-  },
-  {
-    id: 5,
-    title: "회계학원론",
-    price: 32000,
-    department: "회계학과",
-    sellerName: "최지훈",
-    sellerEmail: "jihoon@kookmin.ac.kr",
-    sellerPhone: "010-5678-9012",
-    sellerStudentId: "20196789",
-    condition: "양호",
-  },
-  {
-    id: 6,
-    title: "건축구조역학",
-    price: 38000,
-    department: "건축학부",
-    sellerName: "강서윤",
-    sellerEmail: "seoyun@kookmin.ac.kr",
-    sellerPhone: "010-6789-0123",
-    sellerStudentId: "20207890",
-    condition: "최상",
-  },
-];
+import type { BookListing } from "@shared/schema";
 
 export default function Home() {
-  const [selectedBook, setSelectedBook] = useState<typeof mockBooks[0] | null>(null);
+  const [selectedBook, setSelectedBook] = useState<BookListing | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const handleBuyClick = (book: typeof mockBooks[0]) => {
+  const { data: books = [], isLoading } = useQuery<BookListing[]>({
+    queryKey: ["/api/books"],
+  });
+
+  const handleBuyClick = (book: BookListing) => {
     setSelectedBook(book);
     setIsModalOpen(true);
   };
@@ -99,15 +35,29 @@ export default function Home() {
             <p className="text-muted-foreground">국민대학교 학생들이 올린 중고 전공서적을 확인하세요</p>
           </div>
           
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {mockBooks.map((book) => (
-              <BookCard
-                key={book.id}
-                {...book}
-                onBuyClick={() => handleBuyClick(book)}
-              />
-            ))}
-          </div>
+          {isLoading ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">로딩 중...</p>
+            </div>
+          ) : books.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-muted-foreground">등록된 책이 없습니다.</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {books.map((book) => (
+                <BookCard
+                  key={book.id}
+                  id={0}
+                  title={book.title}
+                  price={book.price}
+                  department={book.department}
+                  sellerName={book.name}
+                  onBuyClick={() => handleBuyClick(book)}
+                />
+              ))}
+            </div>
+          )}
         </div>
       </main>
       
@@ -118,11 +68,11 @@ export default function Home() {
           isOpen={isModalOpen}
           onClose={() => setIsModalOpen(false)}
           bookTitle={selectedBook.title}
-          sellerName={selectedBook.sellerName}
-          sellerEmail={selectedBook.sellerEmail}
-          sellerPhone={selectedBook.sellerPhone}
+          sellerName={selectedBook.name}
+          sellerEmail={selectedBook.email}
+          sellerPhone={selectedBook.phone}
           sellerDepartment={selectedBook.department}
-          sellerStudentId={selectedBook.sellerStudentId}
+          sellerStudentId={selectedBook.studentId}
         />
       )}
     </div>

@@ -1,9 +1,35 @@
+import { useMutation } from "@tanstack/react-query";
 import { Megaphone } from "lucide-react";
 import AdForm from "./AdForm";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { InsertAdRequest } from "@shared/schema";
 
 export default function Footer() {
+  const { toast } = useToast();
+
+  const createAdMutation = useMutation({
+    mutationFn: async (data: InsertAdRequest) => {
+      return await apiRequest("POST", "/api/ads", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ads"] });
+      toast({
+        title: "광고 신청 완료",
+        description: "광고 신청이 성공적으로 접수되었습니다.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "신청 실패",
+        description: "광고 신청 중 오류가 발생했습니다. 다시 시도해주세요.",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleAdSubmit = (data: any) => {
-    console.log('광고 신청:', data);
+    createAdMutation.mutate(data);
   };
 
   return (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,54 +21,51 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Trash2 } from "lucide-react";
-
-// TODO: remove mock data
-const mockBookListings = [
-  {
-    id: 1,
-    title: "미적분학 제8판",
-    price: 25000,
-    seller: "김철수",
-    department: "수학과",
-    studentId: "20201234",
-    phone: "010-1234-5678",
-    email: "chulsu@kookmin.ac.kr",
-  },
-  {
-    id: 2,
-    title: "경제학원론",
-    price: 35000,
-    seller: "이영희",
-    department: "경제학과",
-    studentId: "20191122",
-    phone: "010-2345-6789",
-    email: "younghee@kookmin.ac.kr",
-  },
-];
-
-const mockAdRequests = [
-  {
-    id: 1,
-    companyName: "(주)국민상사",
-    ceoName: "김대표",
-    phone: "02-1234-5678",
-    email: "contact@kookmin-co.com",
-  },
-  {
-    id: 2,
-    companyName: "스타트업코리아",
-    ceoName: "박사장",
-    phone: "02-9876-5432",
-    email: "info@startup-kr.com",
-  },
-];
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { BookListing, AdRequest } from "@shared/schema";
 
 export default function Admin() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [books, setBooks] = useState(mockBookListings);
-  const [ads, setAds] = useState(mockAdRequests);
+  const { toast } = useToast();
+
+  const { data: books = [] } = useQuery<BookListing[]>({
+    queryKey: ["/api/books"],
+    enabled: isLoggedIn,
+  });
+
+  const { data: ads = [] } = useQuery<AdRequest[]>({
+    queryKey: ["/api/ads"],
+    enabled: isLoggedIn,
+  });
+
+  const deleteBookMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/books/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/books"] });
+      toast({
+        title: "삭제 완료",
+        description: "책이 삭제되었습니다.",
+      });
+    },
+  });
+
+  const deleteAdMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/ads/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/ads"] });
+      toast({
+        title: "삭제 완료",
+        description: "광고 신청이 삭제되었습니다.",
+      });
+    },
+  });
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,14 +77,12 @@ export default function Admin() {
     }
   };
 
-  const handleDeleteBook = (id: number) => {
-    setBooks(books.filter(book => book.id !== id));
-    console.log('책 삭제:', id);
+  const handleDeleteBook = (id: string) => {
+    deleteBookMutation.mutate(id);
   };
 
-  const handleDeleteAd = (id: number) => {
-    setAds(ads.filter(ad => ad.id !== id));
-    console.log('광고 신청 삭제:', id);
+  const handleDeleteAd = (id: string) => {
+    deleteAdMutation.mutate(id);
   };
 
   if (!isLoggedIn) {
@@ -197,7 +193,7 @@ export default function Admin() {
                       <TableRow key={book.id} data-testid={`row-book-${book.id}`}>
                         <TableCell className="font-medium">{book.title}</TableCell>
                         <TableCell>{book.price.toLocaleString()}원</TableCell>
-                        <TableCell>{book.seller}</TableCell>
+                        <TableCell>{book.name}</TableCell>
                         <TableCell>
                           <Badge variant="secondary">{book.department}</Badge>
                         </TableCell>
